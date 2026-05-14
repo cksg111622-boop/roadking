@@ -1,0 +1,557 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>FitAI — 나만의 운동 비서</title>
+<link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=DM+Sans:wght@300;400;500;600&display=swap" rel="stylesheet">
+<style>
+:root {
+  --bg: #0e0f11;
+  --surface: #16181c;
+  --surface2: #1e2126;
+  --border: rgba(255,255,255,0.07);
+  --border2: rgba(255,255,255,0.12);
+  --text: #f0f0ee;
+  --muted: #7a7d84;
+  --accent: #b8f04a;
+  --accent-dim: rgba(184,240,74,0.12);
+  --accent-text: #2a3a00;
+  --danger: #ff6b6b;
+  --teal: #4affd4;
+  --amber: #ffb84a;
+  --radius: 12px;
+  --radius-sm: 8px;
+}
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body { font-family: 'DM Sans', sans-serif; background: var(--bg); color: var(--text); min-height: 100vh; }
+
+#api-screen {
+  min-height: 100vh; display: flex; align-items: center;
+  justify-content: center; padding: 24px;
+}
+.api-card {
+  max-width: 440px; width: 100%; background: var(--surface);
+  border: 1px solid var(--border2); border-radius: 20px; padding: 40px 36px;
+}
+.logo { font-family: 'Instrument Serif', serif; font-size: 34px; color: var(--accent); margin-bottom: 6px; }
+.tagline { font-size: 14px; color: var(--muted); margin-bottom: 28px; line-height: 1.6; }
+.field-label { font-size: 11px; font-weight: 600; color: var(--muted); letter-spacing: 0.07em; text-transform: uppercase; margin-bottom: 7px; }
+.api-input {
+  width: 100%; background: var(--surface2); border: 1px solid var(--border2);
+  border-radius: var(--radius-sm); padding: 12px 15px; font-size: 14px;
+  color: var(--text); font-family: 'DM Sans', sans-serif; outline: none;
+  transition: border-color 0.2s; margin-bottom: 8px;
+}
+.api-input:focus { border-color: var(--accent); }
+.api-hint { font-size: 12px; color: var(--muted); line-height: 1.6; margin-bottom: 24px; }
+.api-hint a { color: var(--accent); text-decoration: none; }
+.btn-primary {
+  width: 100%; background: var(--accent); color: var(--accent-text);
+  border: none; border-radius: var(--radius-sm); padding: 13px;
+  font-size: 15px; font-weight: 600; font-family: 'DM Sans', sans-serif;
+  cursor: pointer; transition: opacity 0.2s;
+}
+.btn-primary:hover { opacity: 0.88; }
+.api-error { font-size: 13px; color: var(--danger); margin-top: 10px; display: none; }
+.how-to {
+  margin-top: 28px; padding-top: 24px; border-top: 1px solid var(--border);
+}
+.how-to-title { font-size: 12px; font-weight: 600; color: var(--muted); letter-spacing: 0.06em; text-transform: uppercase; margin-bottom: 14px; }
+.step { display: flex; gap: 12px; margin-bottom: 12px; align-items: flex-start; }
+.step-num {
+  width: 22px; height: 22px; border-radius: 50%; background: var(--accent-dim);
+  color: var(--accent); font-size: 11px; font-weight: 600; display: flex;
+  align-items: center; justify-content: center; flex-shrink: 0; margin-top: 1px;
+}
+.step-text { font-size: 13px; color: var(--muted); line-height: 1.5; }
+.step-text a { color: var(--accent); text-decoration: none; }
+
+#app { display: none; min-height: 100vh; }
+.header {
+  display: flex; align-items: center; justify-content: space-between;
+  padding: 14px 24px; border-bottom: 1px solid var(--border);
+  position: sticky; top: 0; background: rgba(14,15,17,0.93);
+  backdrop-filter: blur(12px); z-index: 10;
+}
+.header-logo { font-family: 'Instrument Serif', serif; font-size: 22px; color: var(--accent); }
+.btn-ghost {
+  background: none; border: 1px solid var(--border2); border-radius: var(--radius-sm);
+  padding: 6px 12px; font-size: 12px; color: var(--muted); cursor: pointer;
+  font-family: 'DM Sans', sans-serif; transition: color 0.2s;
+}
+.btn-ghost:hover { color: var(--text); }
+
+.nav-tabs {
+  display: flex; gap: 2px; padding: 10px 20px;
+  border-bottom: 1px solid var(--border); overflow-x: auto;
+}
+.nav-tab {
+  display: flex; align-items: center; gap: 6px; padding: 8px 15px;
+  border-radius: var(--radius-sm); font-size: 13px; font-weight: 500;
+  color: var(--muted); cursor: pointer; border: none; background: none;
+  font-family: 'DM Sans', sans-serif; white-space: nowrap; transition: all 0.15s;
+}
+.nav-tab:hover { color: var(--text); background: var(--surface); }
+.nav-tab.active { color: var(--accent); background: var(--accent-dim); }
+
+.content { padding: 20px 24px; max-width: 720px; margin: 0 auto; }
+
+.metrics { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin-bottom: 18px; }
+@media(max-width:480px){ .metrics { grid-template-columns: repeat(2,1fr); } }
+.mc { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 14px 15px; }
+.mc .lbl { font-size: 11px; color: var(--muted); font-weight: 500; letter-spacing: 0.04em; text-transform: uppercase; margin-bottom: 5px; }
+.mc .val { font-size: 24px; font-weight: 600; }
+.mc .unit { font-size: 12px; color: var(--muted); margin-top: 1px; }
+
+.card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 18px 20px; margin-bottom: 14px; }
+.card-hdr { font-size: 11px; font-weight: 600; color: var(--muted); letter-spacing: 0.08em; text-transform: uppercase; margin-bottom: 14px; }
+
+.chat-msgs { min-height: 220px; max-height: 320px; overflow-y: auto; display: flex; flex-direction: column; gap: 10px; margin-bottom: 12px; }
+.chat-msgs::-webkit-scrollbar { width: 3px; }
+.chat-msgs::-webkit-scrollbar-thumb { background: var(--border2); border-radius: 2px; }
+.bub { max-width: 88%; padding: 10px 14px; border-radius: 14px; font-size: 14px; line-height: 1.55; white-space: pre-wrap; }
+.bub.user { align-self: flex-end; background: var(--accent); color: var(--accent-text); border-bottom-right-radius: 3px; }
+.bub.ai { align-self: flex-start; background: var(--surface2); border: 1px solid var(--border); border-bottom-left-radius: 3px; }
+.bub.ai.loading { color: var(--muted); font-style: italic; }
+
+.chips { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 12px; }
+.chip {
+  padding: 5px 12px; border-radius: 20px; border: 1px solid var(--border2);
+  font-size: 12px; color: var(--muted); background: none; cursor: pointer;
+  font-family: 'DM Sans', sans-serif; transition: all 0.15s;
+}
+.chip:hover { color: var(--accent); border-color: var(--accent); background: var(--accent-dim); }
+.input-row { display: flex; gap: 8px; }
+.input-row input {
+  flex: 1; background: var(--surface2); border: 1px solid var(--border2);
+  border-radius: var(--radius-sm); padding: 11px 14px; font-size: 14px;
+  color: var(--text); font-family: 'DM Sans', sans-serif; outline: none; transition: border-color 0.2s;
+}
+.input-row input:focus { border-color: var(--accent); }
+.input-row input::placeholder { color: var(--muted); }
+.send-btn {
+  background: var(--accent); color: var(--accent-text); border: none;
+  border-radius: var(--radius-sm); padding: 11px 18px; font-size: 13px; font-weight: 600;
+  font-family: 'DM Sans', sans-serif; cursor: pointer; transition: opacity 0.2s; white-space: nowrap;
+}
+.send-btn:hover { opacity: 0.85; }
+
+.form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 10px; }
+.form-grid .full { grid-column: 1 / -1; }
+.form-grid select, .form-grid input {
+  width: 100%; background: var(--surface2); border: 1px solid var(--border2);
+  border-radius: var(--radius-sm); padding: 10px 12px; font-size: 14px;
+  color: var(--text); font-family: 'DM Sans', sans-serif; outline: none; transition: border-color 0.2s;
+}
+.form-grid select:focus, .form-grid input:focus { border-color: var(--accent); }
+.form-grid select option { background: var(--surface2); }
+.btn-add {
+  width: 100%; background: var(--surface2); border: 1px solid var(--border2);
+  border-radius: var(--radius-sm); padding: 10px; font-size: 14px; font-weight: 500;
+  color: var(--accent); font-family: 'DM Sans', sans-serif; cursor: pointer; transition: background 0.15s;
+}
+.btn-add:hover { background: var(--accent-dim); }
+
+.log-item { display: flex; align-items: center; justify-content: space-between; padding: 11px 14px; background: var(--surface2); border-radius: var(--radius-sm); margin-bottom: 6px; }
+.log-icon { width: 32px; height: 32px; border-radius: 8px; background: var(--accent-dim); display: flex; align-items: center; justify-content: center; margin-right: 11px; font-size: 15px; flex-shrink: 0; }
+.log-name { font-size: 14px; font-weight: 500; }
+.log-detail { font-size: 12px; color: var(--muted); margin-top: 1px; }
+.del-btn { background: none; border: none; color: var(--muted); cursor: pointer; font-size: 19px; padding: 3px 6px; transition: color 0.15s; line-height: 1; }
+.del-btn:hover { color: var(--danger); }
+
+.week-grid { display: grid; grid-template-columns: repeat(7, 1fr); gap: 6px; margin-bottom: 2px; }
+.day-cell { aspect-ratio: 1; border-radius: 8px; display: flex; flex-direction: column; align-items: center; justify-content: center; font-size: 11px; font-weight: 500; gap: 3px; }
+.day-lbl { font-size: 10px; color: var(--muted); }
+.day-done { background: var(--accent-dim); border: 1px solid rgba(184,240,74,0.3); color: var(--accent); }
+.day-skip { background: var(--surface2); border: 1px solid var(--border); color: var(--muted); }
+.day-today { background: var(--surface2); border: 2px solid var(--accent); color: var(--text); }
+
+.prog-row { margin-bottom: 15px; }
+.prog-labels { display: flex; justify-content: space-between; font-size: 13px; margin-bottom: 5px; }
+.prog-labels span:last-child { color: var(--muted); font-size: 12px; }
+.prog-track { height: 6px; background: var(--surface2); border-radius: 3px; overflow: hidden; }
+.prog-fill { height: 100%; border-radius: 3px; transition: width 0.5s ease; }
+.fill-green { background: var(--accent); }
+.fill-teal { background: var(--teal); }
+.fill-amber { background: var(--amber); }
+
+.food-input-row { display: flex; gap: 8px; margin-bottom: 12px; }
+.food-input-row input {
+  background: var(--surface2); border: 1px solid var(--border2); border-radius: var(--radius-sm);
+  padding: 10px 13px; font-size: 14px; color: var(--text); font-family: 'DM Sans', sans-serif;
+  outline: none; transition: border-color 0.2s;
+}
+.food-input-row input:focus { border-color: var(--accent); }
+.food-input-row input::placeholder { color: var(--muted); }
+.food-input-row input:first-child { flex: 2; }
+.food-input-row input:nth-child(2) { width: 110px; }
+.food-item { display: flex; align-items: center; justify-content: space-between; padding: 10px 14px; background: var(--surface2); border-radius: var(--radius-sm); margin-bottom: 6px; font-size: 14px; }
+.cal-total-row { display: flex; justify-content: space-between; align-items: center; padding-top: 14px; border-top: 1px solid var(--border); margin-top: 8px; }
+.empty { text-align: center; padding: 24px 12px; color: var(--muted); font-size: 13px; line-height: 1.7; }
+.hidden { display: none !important; }
+</style>
+</head>
+<body>
+
+<div id="api-screen">
+  <div class="api-card">
+    <div class="logo">FitAI</div>
+    <p class="tagline">나만의 AI 운동 비서입니다.<br>Gemini API 키를 입력하면 바로 시작할 수 있어요.</p>
+    <div class="field-label">Gemini API 키</div>
+    <input class="api-input" type="password" id="api-key-input" placeholder="AIza...">
+    <p class="api-hint">
+      키는 이 기기의 브라우저에만 저장돼요. 외부로 전송되지 않아요.<br>
+      아직 키가 없다면 아래 방법대로 발급받으세요 (무료, 2분).
+    </p>
+    <button class="btn-primary" onclick="startApp()">시작하기 →</button>
+    <p class="api-error" id="api-error">API 키를 입력해 주세요.</p>
+
+    <div class="how-to">
+      <div class="how-to-title">API 키 발급 방법</div>
+      <div class="step">
+        <div class="step-num">1</div>
+        <div class="step-text"><a href="https://aistudio.google.com/app/apikey" target="_blank">aistudio.google.com/app/apikey</a> 접속</div>
+      </div>
+      <div class="step">
+        <div class="step-num">2</div>
+        <div class="step-text">구글 계정으로 로그인 후 <strong style="color:var(--text)">"Create API key"</strong> 클릭</div>
+      </div>
+      <div class="step">
+        <div class="step-num">3</div>
+        <div class="step-text">생성된 키를 복사해서 위에 붙여넣기</div>
+      </div>
+      <div class="step">
+        <div class="step-num">4</div>
+        <div class="step-text" style="color: var(--accent)">완전 무료 · 하루 500회 요청 가능</div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div id="app">
+  <div class="header">
+    <div class="header-logo">FitAI</div>
+    <button class="btn-ghost" onclick="logout()">키 변경</button>
+  </div>
+
+  <div class="nav-tabs">
+    <button class="nav-tab active" onclick="switchTab('chat',this)">💬 AI 비서</button>
+    <button class="nav-tab" onclick="switchTab('log',this)">🏋 운동 기록</button>
+    <button class="nav-tab" onclick="switchTab('progress',this)">📈 진도 추적</button>
+    <button class="nav-tab" onclick="switchTab('diet',this)">🥗 식단 관리</button>
+  </div>
+
+  <div class="content">
+    <div class="metrics">
+      <div class="mc"><div class="lbl">소모 칼로리</div><div class="val" id="m-cal">0</div><div class="unit">kcal</div></div>
+      <div class="mc"><div class="lbl">이번 주</div><div class="val" id="m-days">0</div><div class="unit">일 운동</div></div>
+      <div class="mc"><div class="lbl">오늘 종목</div><div class="val" id="m-ex">0</div><div class="unit">종목</div></div>
+      <div class="mc"><div class="lbl">섭취 칼로리</div><div class="val" id="m-intake">0</div><div class="unit">kcal</div></div>
+    </div>
+
+    <!-- CHAT -->
+    <div id="tab-chat">
+      <div class="card">
+        <div class="card-hdr">AI 운동 비서 (Gemini 2.5 Flash)</div>
+        <div class="chips">
+          <button class="chip" onclick="qsend('오늘 할 수 있는 30분 운동 루틴 추천해줘')">오늘 루틴 추천</button>
+          <button class="chip" onclick="qsend('초보자를 위한 전신 운동 프로그램 알려줘')">초보자 프로그램</button>
+          <button class="chip" onclick="qsend('다이어트에 효과적인 운동 조합은?')">다이어트 운동</button>
+          <button class="chip" onclick="qsend('오늘 내 운동 기록을 분석하고 피드백 줘')">기록 분석</button>
+          <button class="chip" onclick="qsend('근육 회복에 좋은 음식 추천해줘')">회복 식단</button>
+        </div>
+        <div class="chat-msgs" id="chat-msgs">
+          <div class="bub ai">안녕하세요! FitAI입니다 💪 운동 루틴, 식단, 컨디션 관리 등 무엇이든 물어보세요. 오늘 기록한 운동과 식단을 자동으로 참고해서 맞춤 조언을 드려요!</div>
+        </div>
+        <div class="input-row">
+          <input type="text" id="chat-input" placeholder="운동, 식단, 컨디션 관련 질문..." onkeydown="if(event.key==='Enter')sendChat()">
+          <button class="send-btn" onclick="sendChat()">전송</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- LOG -->
+    <div id="tab-log" class="hidden">
+      <div class="card">
+        <div class="card-hdr">운동 추가</div>
+        <div class="form-grid">
+          <select id="log-type" onchange="toggleCustom()">
+            <option value="">종목 선택</option>
+            <option>스쿼트</option><option>데드리프트</option><option>벤치프레스</option>
+            <option>오버헤드프레스</option><option>바벨로우</option><option>풀업 / 턱걸이</option>
+            <option>런지</option><option>플랭크</option><option>버피</option>
+            <option>런닝 / 조깅</option><option>사이클</option><option>줄넘기</option>
+            <option>직접 입력</option>
+          </select>
+          <input type="text" id="log-custom" placeholder="운동 이름 직접 입력" class="hidden">
+          <input type="number" id="log-sets" placeholder="세트 수" min="1">
+          <input type="number" id="log-reps" placeholder="반복 횟수 (선택)">
+          <input type="number" id="log-weight" placeholder="무게 kg (선택)" step="0.5">
+          <input type="number" id="log-cal" placeholder="소모 칼로리 (선택)">
+          <button class="btn-add full" onclick="addLog()">+ 기록 추가</button>
+        </div>
+      </div>
+      <div id="log-list"></div>
+    </div>
+
+    <!-- PROGRESS -->
+    <div id="tab-progress" class="hidden">
+      <div class="card">
+        <div class="card-hdr">이번 주 운동 현황</div>
+        <div class="week-grid" id="week-grid"></div>
+      </div>
+      <div class="card">
+        <div class="card-hdr">목표 달성률</div>
+        <div class="prog-row">
+          <div class="prog-labels"><span>주간 운동 일수</span><span id="pg-days-txt">0 / 5일</span></div>
+          <div class="prog-track"><div class="prog-fill fill-green" id="pg-days" style="width:0%"></div></div>
+        </div>
+        <div class="prog-row">
+          <div class="prog-labels"><span>오늘 소모 칼로리</span><span id="pg-cal-txt">0 / 500 kcal</span></div>
+          <div class="prog-track"><div class="prog-fill fill-teal" id="pg-cal" style="width:0%"></div></div>
+        </div>
+        <div class="prog-row">
+          <div class="prog-labels"><span>오늘 종목 수</span><span id="pg-ex-txt">0 / 5 종목</span></div>
+          <div class="prog-track"><div class="prog-fill fill-amber" id="pg-ex" style="width:0%"></div></div>
+        </div>
+      </div>
+      <div class="card">
+        <div class="card-hdr">오늘 요약</div>
+        <div id="summary-body" class="empty">아직 오늘 기록이 없어요.<br>운동을 추가하면 여기에 요약이 표시돼요.</div>
+      </div>
+    </div>
+
+    <!-- DIET -->
+    <div id="tab-diet" class="hidden">
+      <div class="card">
+        <div class="card-hdr">음식 추가</div>
+        <div class="food-input-row">
+          <input type="text" id="food-name" placeholder="음식 이름 (예: 닭가슴살 200g)">
+          <input type="number" id="food-kcal" placeholder="칼로리 (kcal)">
+          <button class="send-btn" onclick="addFood()">추가</button>
+        </div>
+      </div>
+      <div class="card">
+        <div class="card-hdr">오늘 식단</div>
+        <div id="food-list"></div>
+        <div class="cal-total-row">
+          <span style="font-size:13px;color:var(--muted)">총 섭취 칼로리</span>
+          <span style="font-size:22px;font-weight:600;color:var(--amber)" id="food-total">0 kcal</span>
+        </div>
+        <div style="margin-top:12px">
+          <div class="prog-labels"><span style="font-size:12px;color:var(--muted)">목표 2,000 kcal 대비</span><span id="diet-pct" style="font-size:12px;color:var(--muted)">0%</span></div>
+          <div class="prog-track"><div class="prog-fill fill-amber" id="diet-bar" style="width:0%"></div></div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+let apiKey = '';
+const S = { logs: [], foods: [], chatHistory: [], weekActive: Array(7).fill(false) };
+const todayIdx = new Date().getDay() === 0 ? 6 : new Date().getDay() - 1;
+const icons = {'스쿼트':'🦵','데드리프트':'🏋','벤치프레스':'💪','오버헤드프레스':'🔝','바벨로우':'🎣','풀업 / 턱걸이':'🧗','런지':'🚶','플랭크':'⏱','버피':'💥','런닝 / 조깅':'🏃','사이클':'🚴','줄넘기':'🪢'};
+
+function startApp() {
+  const k = document.getElementById('api-key-input').value.trim();
+  if (!k) { showErr('API 키를 입력해 주세요.'); return; }
+  if (!k.startsWith('AIza')) { showErr('올바른 Gemini API 키 형식이 아니에요. AIza...로 시작해야 해요.'); return; }
+  apiKey = k;
+  localStorage.setItem('fitai_gemini_key', k);
+  document.getElementById('api-screen').style.display = 'none';
+  document.getElementById('app').style.display = 'block';
+  renderAll();
+}
+function showErr(msg) {
+  const e = document.getElementById('api-error');
+  e.textContent = msg; e.style.display = 'block';
+}
+function logout() {
+  localStorage.removeItem('fitai_gemini_key');
+  apiKey = '';
+  document.getElementById('api-screen').style.display = 'flex';
+  document.getElementById('app').style.display = 'none';
+}
+window.addEventListener('load', () => {
+  const saved = localStorage.getItem('fitai_gemini_key');
+  if (saved) {
+    apiKey = saved;
+    document.getElementById('api-key-input').value = saved;
+    document.getElementById('api-screen').style.display = 'none';
+    document.getElementById('app').style.display = 'block';
+    renderAll();
+  }
+});
+
+function switchTab(name, btn) {
+  ['chat','log','progress','diet'].forEach(t => document.getElementById('tab-'+t).classList.add('hidden'));
+  document.querySelectorAll('.nav-tab').forEach(b => b.classList.remove('active'));
+  document.getElementById('tab-'+name).classList.remove('hidden');
+  btn.classList.add('active');
+  if (name === 'progress') renderProgress();
+}
+function toggleCustom() {
+  document.getElementById('log-custom').classList.toggle('hidden', document.getElementById('log-type').value !== '직접 입력');
+}
+
+function addLog() {
+  const type = document.getElementById('log-type').value;
+  const custom = document.getElementById('log-custom').value.trim();
+  const name = type === '직접 입력' ? custom : type;
+  const sets = parseInt(document.getElementById('log-sets').value) || 0;
+  const reps = parseInt(document.getElementById('log-reps').value) || 0;
+  const weight = parseFloat(document.getElementById('log-weight').value) || 0;
+  const cal = parseInt(document.getElementById('log-cal').value) || 0;
+  if (!name || !sets) { alert('종목과 세트 수는 필수예요!'); return; }
+  S.logs.push({ id: Date.now(), name, sets, reps, weight, cal });
+  S.weekActive[todayIdx] = true;
+  ['log-sets','log-reps','log-weight','log-cal'].forEach(id => document.getElementById(id).value = '');
+  renderAll();
+}
+function renderLogs() {
+  const el = document.getElementById('log-list');
+  if (!S.logs.length) { el.innerHTML = '<div class="empty">아직 기록이 없어요.<br>위에서 운동을 추가해 보세요.</div>'; return; }
+  el.innerHTML = S.logs.map(l => `
+    <div class="log-item">
+      <div style="display:flex;align-items:center;flex:1;min-width:0">
+        <div class="log-icon">${icons[l.name]||'🏃'}</div>
+        <div>
+          <div class="log-name">${l.name}</div>
+          <div class="log-detail">${l.sets}세트${l.reps?' × '+l.reps+'회':''}${l.weight?' · '+l.weight+'kg':''}</div>
+        </div>
+      </div>
+      <div style="display:flex;align-items:center;gap:8px">
+        ${l.cal?`<span style="font-size:12px;font-weight:500;color:var(--accent)">${l.cal}kcal</span>`:''}
+        <button class="del-btn" onclick="delLog(${l.id})">×</button>
+      </div>
+    </div>`).join('');
+}
+function delLog(id) { S.logs = S.logs.filter(l => l.id !== id); renderAll(); }
+
+function addFood() {
+  const name = document.getElementById('food-name').value.trim();
+  const cal = parseInt(document.getElementById('food-kcal').value) || 0;
+  if (!name || !cal) { alert('음식 이름과 칼로리를 입력해 주세요!'); return; }
+  S.foods.push({ id: Date.now(), name, cal });
+  document.getElementById('food-name').value = '';
+  document.getElementById('food-kcal').value = '';
+  renderAll();
+}
+function renderFoods() {
+  const el = document.getElementById('food-list');
+  if (!S.foods.length) { el.innerHTML = '<div class="empty" style="padding:12px 0 8px">아직 식단 기록이 없어요.</div>'; }
+  else el.innerHTML = S.foods.map(f => `
+    <div class="food-item">
+      <span>${f.name}</span>
+      <div style="display:flex;align-items:center;gap:8px">
+        <span style="font-size:13px;font-weight:500;color:var(--amber)">${f.cal} kcal</span>
+        <button class="del-btn" onclick="delFood(${f.id})">×</button>
+      </div>
+    </div>`).join('');
+  const total = S.foods.reduce((s,f) => s+f.cal, 0);
+  document.getElementById('food-total').textContent = total.toLocaleString() + ' kcal';
+  const pct = Math.min(Math.round(total/2000*100), 100);
+  document.getElementById('diet-bar').style.width = pct + '%';
+  document.getElementById('diet-pct').textContent = pct + '%';
+  document.getElementById('m-intake').textContent = total.toLocaleString();
+}
+function delFood(id) { S.foods = S.foods.filter(f => f.id !== id); renderAll(); }
+
+function renderMetrics() {
+  const burned = S.logs.reduce((s,l) => s+l.cal, 0);
+  document.getElementById('m-cal').textContent = burned.toLocaleString();
+  document.getElementById('m-days').textContent = S.weekActive.filter(Boolean).length;
+  document.getElementById('m-ex').textContent = S.logs.length;
+}
+function renderProgress() {
+  const days = S.weekActive.filter(Boolean).length;
+  const burned = S.logs.reduce((s,l) => s+l.cal, 0);
+  const kr = ['월','화','수','목','금','토','일'];
+  document.getElementById('week-grid').innerHTML = S.weekActive.map((d,i) => {
+    const cls = i===todayIdx ? 'day-today' : (d ? 'day-done' : 'day-skip');
+    return `<div class="day-cell ${cls}"><span class="day-lbl">${kr[i]}</span>${d?'✓':'–'}</div>`;
+  }).join('');
+  document.getElementById('pg-days').style.width = Math.min(Math.round(days/5*100),100)+'%';
+  document.getElementById('pg-days-txt').textContent = days+' / 5일';
+  document.getElementById('pg-cal').style.width = Math.min(Math.round(burned/500*100),100)+'%';
+  document.getElementById('pg-cal-txt').textContent = burned+' / 500 kcal';
+  document.getElementById('pg-ex').style.width = Math.min(Math.round(S.logs.length/5*100),100)+'%';
+  document.getElementById('pg-ex-txt').textContent = S.logs.length+' / 5 종목';
+  if (S.logs.length) {
+    const names = [...new Set(S.logs.map(l=>l.name))].join(', ');
+    document.getElementById('summary-body').innerHTML = `<div style="font-size:14px;line-height:2">
+      <span style="color:var(--muted)">종목:</span> ${names}<br>
+      <span style="color:var(--muted)">총 세트:</span> ${S.logs.reduce((s,l)=>s+l.sets,0)}세트<br>
+      <span style="color:var(--muted)">소모 칼로리:</span> ${burned} kcal</div>`;
+    document.getElementById('summary-body').classList.remove('empty');
+  }
+}
+function renderAll() { renderMetrics(); renderLogs(); renderFoods(); }
+
+function qsend(text) { document.getElementById('chat-input').value = text; sendChat(); }
+
+async function sendChat() {
+  const input = document.getElementById('chat-input');
+  const text = input.value.trim();
+  if (!text) return;
+  input.value = '';
+  const area = document.getElementById('chat-msgs');
+  area.innerHTML += `<div class="bub user">${text}</div>`;
+  const thinkEl = document.createElement('div');
+  thinkEl.className = 'bub ai loading';
+  thinkEl.textContent = '생각 중...';
+  area.appendChild(thinkEl);
+  area.scrollTop = area.scrollHeight;
+
+  const burned = S.logs.reduce((s,l) => s+l.cal, 0);
+  const intake = S.foods.reduce((s,f) => s+f.cal, 0);
+  const logStr = S.logs.length ? S.logs.map(l=>`${l.name} ${l.sets}세트${l.reps?' '+l.reps+'회':''}${l.weight?' '+l.weight+'kg':''}`).join(', ') : '없음';
+  const foodStr = S.foods.length ? S.foods.map(f=>`${f.name}(${f.cal}kcal)`).join(', ') : '없음';
+
+  const systemPrompt = `당신은 친근하고 전문적인 AI 운동 비서 FitAI입니다. 한국어로 간결하고 실용적인 답변을 해주세요. 사용자의 오늘 현황: 운동 [${logStr}], 소모 칼로리 ${burned}kcal, 식단 [${foodStr}], 섭취 칼로리 ${intake}kcal.`;
+
+  const contents = [
+    { role: 'user', parts: [{ text: systemPrompt + '\n\n' + text }] },
+    ...S.chatHistory.slice(-8).flatMap((m,i,arr) => i===0 ? [] : [{ role: m.role==='user'?'user':'model', parts:[{text:m.content}] }])
+  ];
+
+  const history = S.chatHistory.slice(-8);
+  const geminiMessages = [];
+  for (const m of history) {
+    geminiMessages.push({ role: m.role === 'user' ? 'user' : 'model', parts: [{ text: m.content }] });
+  }
+  geminiMessages.push({ role: 'user', parts: [{ text: text }] });
+
+  S.chatHistory.push({ role: 'user', content: text });
+
+  try {
+    const res = await fetch(
+      `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${apiKey}`,
+      {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          system_instruction: { parts: [{ text: systemPrompt }] },
+          contents: geminiMessages,
+          generationConfig: { maxOutputTokens: 800, temperature: 0.7 }
+        })
+      }
+    );
+    const data = await res.json();
+    if (data.error) throw new Error(data.error.message);
+    const reply = data.candidates?.[0]?.content?.parts?.[0]?.text || '응답을 받지 못했어요.';
+    S.chatHistory.push({ role: 'model', content: reply });
+    thinkEl.className = 'bub ai';
+    thinkEl.textContent = reply;
+  } catch (e) {
+    thinkEl.className = 'bub ai';
+    thinkEl.style.color = 'var(--danger)';
+    thinkEl.textContent = '오류: ' + e.message + '\n\nAPI 키를 확인해 주세요.';
+  }
+  area.scrollTop = area.scrollHeight;
+}
+</script>
+</body>
+</html>
